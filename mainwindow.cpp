@@ -391,7 +391,7 @@ QImage MainWindow::decodeRawSnapshot(const QByteArray &data, QString &error)
         static_cast<quint8>(data.at(7)); // 读取图像类型字段。
 
     const quint32 lineSize =
-        qFromLittleEndian<quint32>(data.constData() + 8); // 读取每行数据的字节跨度。
+        qFromBigEndian<quint32>(data.constData() + 8); // 此快照的行跨度按大端读取，单位是字节。
 
     // 当前只解析两字节原始像素，不把其他格式强行当成灰度数据。
     if (width <= 0 || height <= 0 || depth != 2 || type != 0) {
