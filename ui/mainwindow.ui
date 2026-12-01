@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>910</width>
-    <height>546</height>
+    <width>968</width>
+    <height>580</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -38,7 +38,7 @@
          <enum>QFrame::Plain</enum>
         </property>
         <property name="text">
-         <string>等待快照</string>
+         <string>等待视频</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
@@ -46,7 +46,7 @@
        </widget>
       </item>
       <item>
-       <layout class="QVBoxLayout" name="verticalLayout">
+       <layout class="QVBoxLayout" name="verticalLayout" stretch="0,0,0,1">
         <item>
          <widget class="QLineEdit" name="ipEdit">
           <property name="whatsThis">
@@ -58,42 +58,16 @@
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="readButton">
+         <widget class="QPushButton" name="connectButton">
           <property name="text">
-           <string>读取尺寸</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="snapshotButton">
-          <property name="text">
-           <string>获取快照</string>
+           <string>连接相机</string>
           </property>
          </widget>
         </item>
         <item>
          <widget class="QLabel" name="resultLabel">
           <property name="text">
-           <string>等待查询</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="snapshotStatusLabel">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="text">
-           <string>尚未获取快照</string>
+           <string>未连接</string>
           </property>
           <property name="alignment">
            <set>Qt::AlignCenter</set>
@@ -127,7 +101,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>910</width>
+     <width>968</width>
      <height>23</height>
     </rect>
    </property>
