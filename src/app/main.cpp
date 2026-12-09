@@ -1,12 +1,14 @@
-#include "mainwindow.h"
-#include "camera/rawframe.h" // 让编译器读取新的完整帧定义。
-#include "core/framequeue.h" // 让编译器读取新的队列模板定义。
+#include "app/application.h"
 #include <QApplication>
 
 int main(int argc, char *argv[])
 {
-    QApplication a(argc, argv);
-    MainWindow w;
-    w.show();
+    QApplication qtApp(argc, argv);
+    qtApp.setApplicationName(QStringLiteral("InspectionLab"));
+    qtApp.setOrganizationName(QStringLiteral("InspectionLab"));
+
+    Application app;
+    app.show();
+
     return QApplication::exec();
 }

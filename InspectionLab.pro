@@ -1,34 +1,65 @@
-QT += widgets network # 使用窗口控件和网络模块。
+QT += core gui widgets network concurrent
 
-CONFIG += c++17 # 使用 C++17 标准。
+CONFIG += c++17 utf8_source
+QMAKE_CXXFLAGS += -Wall -Wextra
+win32: LIBS += -ldwmapi
+TEMPLATE = app
+TARGET = InspectionLab
 
-TEMPLATE = app # 当前工程生成应用程序。
-TARGET = InspectionLab # 指定应用程序名称。
+INCLUDEPATH += $$PWD/src
 
-INCLUDEPATH += $$PWD/src # 允许通过 camera/xxx.h 等路径引用源码头文件。
+GENERATED_ROOT = $$OUT_PWD/generated
+UI_DIR         = $$GENERATED_ROOT/inspection_ui
+MOC_DIR        = $$GENERATED_ROOT/moc
+OBJECTS_DIR    = $$GENERATED_ROOT/obj
+INCLUDEPATH   += $$GENERATED_ROOT
 
-SOURCES += src/app/main.cpp \ # 程序入口。
-    src/camera/cameracontroller.cpp \
-    src/camera/rawstreamclient.cpp \
-    src/camera/rawstreamworker.cpp \
-    src/processing/temperatureframeprocessor.cpp
-SOURCES += src/app/mainwindow.cpp # 主窗口实现。
-SOURCES += src/network/httpclient.cpp # HTTP 请求实现。
-SOURCES += src/camera/rawframeassembler.cpp # RAW 拆包和组帧实现。
+SOURCES += \
+    src/algorithms/thermal/temperatureconverter.cpp \
+    src/algorithms/thermal/thermalpalette.cpp \
+    src/algorithms/thermal/thermalrenderer.cpp \
+    src/app/application.cpp \
+    src/app/main.cpp \
+    src/core/log/logger.cpp \
+    src/core/stream/latestframestore.cpp \
+    src/devices/camera/cameralutclient.cpp \
+    src/devices/camera/cameraservice.cpp \
+    src/devices/camera/httpclient.cpp \
+    src/devices/camera/rawframeassembler.cpp \
+    src/devices/camera/rawstreamreceiver.cpp \
+    src/ui/mainwindow.cpp \
+    src/ui/widgets/logpanel.cpp \
+    src/ui/widgets/temperaturelegend.cpp \
+    src/workflows/previewcontroller.cpp
 
-HEADERS += src/app/mainwindow.h \ # 主窗口声明。
-    src/camera/cameracontroller.h \
-    src/camera/rawframe.h \
-    src/camera/rawstreamclient.h \
-    src/camera/rawstreamworker.h \
-    src/core/framequeue.h \
-    src/processing/temperatureframeprocessor.h
-HEADERS += src/network/httpclient.h # HTTP 请求类声明。
-HEADERS += src/camera/cameraendpoints.h # 相机接口地址定义。
-HEADERS += src/camera/rawframeassembler.h # RAW 组帧器声明。
+HEADERS += \
+    src/algorithms/thermal/temperatureconverter.h \
+    src/algorithms/thermal/thermalpalette.h \
+    src/algorithms/thermal/thermalrenderer.h \
+    src/app/application.h \
+    src/core/log/logger.h \
+    src/core/memory/alignedbuffer.h \
+    src/core/memory/objectpool.h \
+    src/core/stream/latestframestore.h \
+    src/core/types/rawframe.h \
+    src/core/types/temperaturelut.h \
+    src/devices/camera/cameraconfig.h \
+    src/devices/camera/cameralutclient.h \
+    src/devices/camera/cameraservice.h \
+    src/devices/camera/httpclient.h \
+    src/devices/camera/rawframeassembler.h \
+    src/devices/camera/rawstreamreceiver.h \
+    src/resources/officialpalettedata.h \
+    src/ui/mainwindow.h \
+    src/ui/widgets/logpanel.h \
+    src/ui/widgets/temperaturelegend.h \
+    src/workflows/previewcontroller.h
 
-FORMS += ui/mainwindow.ui # 由 Qt 的界面编译工具处理此 UI 文件。
+FORMS += \
+    ui/mainwindow.ui
 
-qnx: target.path = /tmp/$${TARGET}/bin # 保留原工程的 QNX 安装路径规则。
-else: unix:!android: target.path = /opt/$${TARGET}/bin # 保留 Linux 等平台的安装路径规则。
-!isEmpty(target.path): INSTALLS += target # 有安装路径时，添加安装目标。
+qnx: target.path = /tmp/$${TARGET}/bin
+else: unix:!android: target.path = /opt/$${TARGET}/bin
+!isEmpty(target.path): INSTALLS += target
+
+INCLUDEPATH += $$PWD

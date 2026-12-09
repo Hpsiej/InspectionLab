@@ -6,93 +6,961 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>968</width>
-    <height>580</height>
+    <width>1285</width>
+    <height>840</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>InspectionLab</string>
   </property>
   <property name="whatsThis">
    <string extracomment="IP地址"/>
   </property>
+  <property name="styleSheet">
+   <string notr="true">/* InspectionLab 整窗样式。粘贴到 MainWindow 的 styleSheet。 */
+QMainWindow, QWidget#centralwidget, QWidget#topPane, QWidget#logHost,
+QMenuBar, QStatusBar {
+    background-color: #171c22;
+    color: #e4e9ef;
+}
+QSplitter::handle { background-color: #323c47; }
+QStatusBar::item { border: none; }
+QLabel, QCheckBox { color: #dbe2e9; }
+QLabel#previewFpsLabel, QLabel#resultLabel, QLabel#motionConnectionLabel,
+QLabel#motionStateLabel { color: #afbdc9; }
+
+/* 左侧预览、工具行与色标 */
+QWidget#previewPane, QWidget#previewToolbar, QWidget#temperatureLegend,
+QWidget#logToolbar {
+    background-color: #202730;
+    border-radius: 5px;
+}
+QLabel#imageLabel {
+    background-color: #0e1217;
+    color: #92a0ad;
+    border: 1px solid #35404b;
+    border-radius: 4px;
+}
+QLabel#maxTempLabel, QLabel#minTempLabel { color: #e4e9ef; }
+
+/* 右侧设备区 */
+QScrollArea#deviceScrollArea, QWidget#scrollAreaWidgetContents {
+    background-color: #171c22;
+    border: none;
+}
+QGroupBox {
+    background-color: #202730;
+    color: #e4e9ef;
+    border: 1px solid #37424e;
+    border-radius: 5px;
+    margin-top: 10px;
+    padding: 7px;
+    font-weight: bold;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 9px;
+    padding: 0 4px;
+}
+QGroupBox#xAxisGroup, QGroupBox#yAxisGroup, QGroupBox#zAxisGroup {
+    background-color: #252e38;
+}
+QGroupBox QLabel { font-weight: normal; }
+QLineEdit, QPlainTextEdit, QComboBox {
+    background-color: #171e25;
+    color: #e4e9ef;
+    selection-background-color: #435d74;
+    selection-color: white;
+    border: 1px solid #485663;
+    border-radius: 4px;
+    padding: 4px 6px;
+}
+QComboBox QAbstractItemView {
+    background-color: #252e38;
+    color: #e4e9ef;
+    selection-background-color: #435d74;
+    selection-color: white;
+}
+QPlainTextEdit#logView { background-color: #12181e; border-color: #35404b; }
+QPushButton {
+    background-color: #303b46;
+    color: #e4e9ef;
+    border: 1px solid #495662;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+QPushButton:hover { background-color: #3a4754; }
+QPushButton:pressed { background-color: #25303a; }
+QPushButton#connectButton, QPushButton#motionConnectButton {
+    background-color: #37546a;
+    border-color: #53748c;
+    color: #f1f5f8;
+}
+QPushButton#connectButton:hover, QPushButton#motionConnectButton:hover {
+    background-color: #42657e;
+}
+QPushButton#connectButton:pressed, QPushButton#motionConnectButton:pressed {
+    background-color: #2c4559;
+}
+QPushButton#motionEmergencyButton {
+    background-color: #963c43;
+    border-color: #b45c62;
+    color: white;
+    font-weight: bold;
+}
+QPushButton#motionEmergencyButton:hover { background-color: #a9474e; }
+QPushButton#motionEmergencyButton:pressed { background-color: #773037; }
+QPushButton:disabled, QPushButton#connectButton:disabled,
+QPushButton#motionConnectButton:disabled, QPushButton#motionEmergencyButton:disabled {
+    background-color: #242c34;
+    border-color: #37414b;
+    color: #94a1ac;
+}
+QLineEdit:focus, QComboBox:focus, QPushButton:focus, QPlainTextEdit:focus {
+    border-color: #829db2;
+}
+QScrollBar:vertical { background: #181f26; width: 10px; margin: 0; }
+QScrollBar::handle:vertical {
+    background: #495764;
+    min-height: 28px;
+    border-radius: 4px;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+</string>
+  </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QVBoxLayout" name="verticalLayout_2">
+   <layout class="QVBoxLayout" name="verticalLayout_3">
+    <property name="topMargin">
+     <number>8</number>
+    </property>
+    <property name="rightMargin">
+     <number>5</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
     <item>
-     <layout class="QHBoxLayout" name="horizontalLayout" stretch="3,1">
-      <property name="sizeConstraint">
-       <enum>QLayout::SetNoConstraint</enum>
+     <widget class="QSplitter" name="mainSplitter">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
       </property>
-      <item>
-       <widget class="QLabel" name="imageLabel">
-        <property name="minimumSize">
-         <size>
-          <width>640</width>
-          <height>480</height>
-         </size>
+      <widget class="QWidget" name="topPane" native="true">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>5</verstretch>
+        </sizepolicy>
+       </property>
+       <layout class="QHBoxLayout" name="horizontalLayout" stretch="4,1">
+        <property name="leftMargin">
+         <number>0</number>
         </property>
-        <property name="frameShape">
-         <enum>QFrame::Box</enum>
+        <property name="topMargin">
+         <number>0</number>
         </property>
-        <property name="frameShadow">
-         <enum>QFrame::Plain</enum>
+        <property name="rightMargin">
+         <number>0</number>
         </property>
-        <property name="text">
-         <string>等待视频</string>
+        <property name="bottomMargin">
+         <number>0</number>
         </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <layout class="QVBoxLayout" name="verticalLayout" stretch="0,0,0,1">
         <item>
-         <widget class="QLineEdit" name="ipEdit">
-          <property name="whatsThis">
-           <string extracomment="1111"/>
-          </property>
-          <property name="placeholderText">
-           <string>相机 IP 地址</string>
-          </property>
+         <widget class="QWidget" name="previewPane" native="true">
+          <layout class="QVBoxLayout" name="verticalLayout_4" stretch="0,1">
+           <item>
+            <widget class="QWidget" name="previewToolbar" native="true">
+             <property name="maximumSize">
+              <size>
+               <width>16777215</width>
+               <height>16777215</height>
+              </size>
+             </property>
+             <layout class="QHBoxLayout" name="horizontalLayout_3" stretch="0,1,0">
+              <property name="spacing">
+               <number>6</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>10</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QComboBox" name="paletteCombo">
+                <property name="minimumSize">
+                 <size>
+                  <width>180</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true">background-color: rgb(0, 0, 0);
+color: rgb(255, 255, 255);</string>
+                </property>
+                <item>
+                 <property name="text">
+                  <string>铁红</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>灰白</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>彩虹</string>
+                 </property>
+                </item>
+               </widget>
+              </item>
+              <item>
+               <spacer name="horizontalSpacer_2">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>657</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="previewFpsLabel">
+                <property name="minimumSize">
+                 <size>
+                  <width>130</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="text">
+                 <string>RAW -- / 显示 -- fps</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QWidget" name="imageRow" native="true">
+             <layout class="QHBoxLayout" name="horizontalLayout_4" stretch="1,0">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="imageLabel">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Ignored" vsizetype="Ignored">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>640</width>
+                  <height>480</height>
+                 </size>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true"/>
+                </property>
+                <property name="frameShape">
+                 <enum>QFrame::NoFrame</enum>
+                </property>
+                <property name="frameShadow">
+                 <enum>QFrame::Plain</enum>
+                </property>
+                <property name="text">
+                 <string>等待视频</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QWidget" name="temperatureLegend" native="true">
+                <property name="minimumSize">
+                 <size>
+                  <width>80</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>80</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_5" stretch="0,0,1,0,0">
+                 <property name="leftMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>50</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <spacer name="verticalSpacer_2">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>20</width>
+                     <height>40</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="maxTempLabel">
+                   <property name="minimumSize">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>16777215</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>-- °C</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item alignment="Qt::AlignHCenter">
+                  <widget class="QLabel" name="paletteBarLabel">
+                   <property name="minimumSize">
+                    <size>
+                     <width>60</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>60</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">QLabel#paletteBarLabel {
+    border: 1px solid #59636d;
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0.00 #fff4d0,
+        stop: 0.25 #ffb125,
+        stop: 0.50 #d44625,
+        stop: 0.75 #59164f,
+        stop: 1.00 #100b18
+    );
+}</string>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="minTempLabel">
+                   <property name="minimumSize">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>16777215</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>-- °C</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="verticalSpacer_3">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>20</width>
+                     <height>40</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+          </layout>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="connectButton">
-          <property name="text">
-           <string>连接相机</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="resultLabel">
-          <property name="text">
-           <string>未连接</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="verticalSpacer">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
+         <widget class="QScrollArea" name="deviceScrollArea">
+          <property name="minimumSize">
            <size>
-            <width>20</width>
-            <height>40</height>
+            <width>320</width>
+            <height>0</height>
            </size>
           </property>
-         </spacer>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="widgetResizable">
+           <bool>true</bool>
+          </property>
+          <widget class="QWidget" name="scrollAreaWidgetContents">
+           <property name="geometry">
+            <rect>
+             <x>0</x>
+             <y>-64</y>
+             <width>310</width>
+             <height>800</height>
+            </rect>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout_6">
+            <item>
+             <widget class="QGroupBox" name="controlGroup">
+              <property name="minimumSize">
+               <size>
+                <width>240</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="title">
+               <string>相机控制</string>
+              </property>
+              <layout class="QVBoxLayout" name="verticalLayout">
+               <item>
+                <widget class="QLineEdit" name="ipEdit">
+                 <property name="minimumSize">
+                  <size>
+                   <width>0</width>
+                   <height>50</height>
+                  </size>
+                 </property>
+                 <property name="whatsThis">
+                  <string extracomment="1111"/>
+                 </property>
+                 <property name="placeholderText">
+                  <string>请输入相机 IPv4 地址</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="connectButton">
+                 <property name="text">
+                  <string>连接相机</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="resultLabel">
+                 <property name="text">
+                  <string>未连接</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignCenter</set>
+                 </property>
+                 <property name="wordWrap">
+                  <bool>true</bool>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QGroupBox" name="motionGroup">
+              <property name="title">
+               <string>三轴运动平台</string>
+              </property>
+              <layout class="QVBoxLayout" name="verticalLayout_7">
+               <item>
+                <widget class="QLabel" name="motionConnectionLabel">
+                 <property name="text">
+                  <string>平台状态：未连接</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QWidget" name="motionActions" native="true">
+                 <layout class="QGridLayout" name="gridLayout">
+                  <property name="leftMargin">
+                   <number>0</number>
+                  </property>
+                  <property name="topMargin">
+                   <number>0</number>
+                  </property>
+                  <property name="rightMargin">
+                   <number>0</number>
+                  </property>
+                  <property name="bottomMargin">
+                   <number>0</number>
+                  </property>
+                  <item row="1" column="0">
+                   <widget class="QPushButton" name="motionSettingsButton">
+                    <property name="text">
+                     <string>参数/校准</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="1">
+                   <widget class="QPushButton" name="motionDisconnectButton">
+                    <property name="text">
+                     <string>安全断开</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="1" column="1">
+                   <widget class="QPushButton" name="motionEmergencyButton">
+                    <property name="text">
+                     <string>全部急停</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="0">
+                   <widget class="QPushButton" name="motionConnectButton">
+                    <property name="text">
+                     <string>连接平台</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="motionStateLabel">
+                 <property name="text">
+                  <string>系统状态：等待连接</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QGroupBox" name="xAxisGroup">
+                 <property name="title">
+                  <string>X 轴</string>
+                 </property>
+                 <layout class="QGridLayout" name="gridLayout_2">
+                  <item row="3" column="0">
+                   <widget class="QPushButton" name="xNegativeButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>平台左移</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="1">
+                   <widget class="QLabel" name="xVelocityLabel">
+                    <property name="text">
+                     <string>-- mm/s</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="0">
+                   <widget class="QLabel" name="xPositionLabel">
+                    <property name="text">
+                     <string>-- mm</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="3" column="1">
+                   <widget class="QPushButton" name="xPositiveButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>平台右移</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="2" column="0">
+                   <widget class="QLabel" name="xStateLabel">
+                    <property name="text">
+                     <string>未连接</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="2" column="1">
+                   <widget class="QLabel" name="xLimitLabel">
+                    <property name="text">
+                     <string>限位：--</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QGroupBox" name="yAxisGroup">
+                 <property name="title">
+                  <string>Y 轴</string>
+                 </property>
+                 <layout class="QGridLayout" name="gridLayout_3">
+                  <item row="0" column="0">
+                   <widget class="QLabel" name="yPositionLabel">
+                    <property name="text">
+                     <string>-- mm</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="1">
+                   <widget class="QLabel" name="yVelocityLabel">
+                    <property name="text">
+                     <string>-- mm/s</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="1" column="0">
+                   <widget class="QLabel" name="yStateLabel">
+                    <property name="text">
+                     <string>未连接</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="1" column="1">
+                   <widget class="QLabel" name="yLimitLabel">
+                    <property name="text">
+                     <string>限位：--</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="2" column="0">
+                   <widget class="QPushButton" name="yNegativeButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>平台后移</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="2" column="1">
+                   <widget class="QPushButton" name="yPositiveButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>平台前移</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QGroupBox" name="zAxisGroup">
+                 <property name="title">
+                  <string>Z 轴</string>
+                 </property>
+                 <layout class="QGridLayout" name="gridLayout_4">
+                  <item row="3" column="0">
+                   <widget class="QPushButton" name="zNegativeButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>相机下移</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="0">
+                   <widget class="QLabel" name="zPositionLabel">
+                    <property name="text">
+                     <string>-- mm</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="1" column="0">
+                   <widget class="QLabel" name="zStateLabel">
+                    <property name="text">
+                     <string>未连接</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="1" column="1">
+                   <widget class="QLabel" name="zLimitLabel">
+                    <property name="text">
+                     <string>限位：--</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="0" column="1">
+                   <widget class="QLabel" name="zVelocityLabel">
+                    <property name="text">
+                     <string>-- mm/s</string>
+                    </property>
+                    <property name="alignment">
+                     <set>Qt::AlignCenter</set>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="3" column="1">
+                   <widget class="QPushButton" name="zPositiveButton">
+                    <property name="enabled">
+                     <bool>false</bool>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>40</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>相机上移</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="2" column="0">
+                   <widget class="QComboBox" name="zModeComboBox">
+                    <item>
+                     <property name="text">
+                      <string>粗调</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>精调</string>
+                     </property>
+                    </item>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <spacer name="verticalSpacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+         </widget>
         </item>
        </layout>
-      </item>
-     </layout>
+      </widget>
+      <widget class="QWidget" name="logHost" native="true">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>1</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>16777215</width>
+         <height>110</height>
+        </size>
+       </property>
+       <layout class="QVBoxLayout" name="verticalLayout_2" stretch="0,1">
+        <property name="spacing">
+         <number>4</number>
+        </property>
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QWidget" name="logToolbar" native="true">
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <layout class="QHBoxLayout" name="horizontalLayout_2">
+           <property name="leftMargin">
+            <number>4</number>
+           </property>
+           <property name="topMargin">
+            <number>2</number>
+           </property>
+           <property name="rightMargin">
+            <number>4</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QCheckBox" name="logExpandedCheck">
+             <property name="text">
+              <string>运行日志</string>
+             </property>
+             <property name="checked">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="horizontalSpacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>735</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="QCheckBox" name="debugCheck">
+             <property name="text">
+              <string>显示调试</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="clearLogButton">
+             <property name="text">
+              <string>清空日志</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPlainTextEdit" name="logView">
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+          <property name="maximumBlockCount">
+           <number>1000</number>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
     </item>
    </layout>
   </widget>
@@ -101,13 +969,30 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>968</width>
-     <height>23</height>
+     <width>1285</width>
+     <height>21</height>
     </rect>
    </property>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>logExpandedCheck</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>logView</receiver>
+   <slot>setVisible(bool)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>43</x>
+     <y>530</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>115</x>
+     <y>600</y>
+    </hint>
+   </hints>
+  </connection>
+ </connections>
 </ui>
