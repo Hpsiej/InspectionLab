@@ -12,8 +12,10 @@
 #include <limits>
 
 namespace {
-constexpr int IndexRequestTimeoutMs = 5000;
+constexpr int ShortRequestTimeoutMs = 5000;
 constexpr int TableRequestTimeoutMs = 15000;
+constexpr int RadiationFlagTagIndex = 36;
+constexpr double AbsoluteZeroCelsius = -273.15;
 } // namespace
 
 CameraLutClient::CameraLutClient(QObject *parent)
@@ -93,6 +95,88 @@ QVector<TemperatureCalibrationPoint> CameraLutClient::parseCalibrationPoints(con
     return points;
 }
 
+bool CameraLutClient::parseInstrumentConfig(const QByteArray &jsonBody, RadiometricParams *paramsOut)
+{
+    if (!paramsOut) {
+        return false;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(jsonBody, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+        return false;
+    }
+
+    const QJsonObject obj = doc.object();
+    if (!obj.contains(QStringLiteral("emissivity"))) {
+        return false;
+    }
+
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double emissivity = obj.value(QStringLiteral("emissivity")).toDouble(nan);
+    if (!qIsFinite(emissivity) || emissivity <= 0.0 || emissivity > 1.0) {
+        return false;
+    }
+
+    RadiometricParams parsed = *paramsOut;
+    parsed.applyCompensation = true;
+    parsed.emissivity = emissivity;
+
+    const double reflectT = obj.value(QStringLiteral("reflect-t")).toDouble(nan);
+    if (qIsFinite(reflectT) && reflectT > AbsoluteZeroCelsius) {
+        parsed.reflectedTempC = reflectT;
+    }
+
+    const double ambientT = obj.value(QStringLiteral("ambient-t")).toDouble(nan);
+    if (qIsFinite(ambientT) && ambientT > AbsoluteZeroCelsius) {
+        parsed.ambientTempC = ambientT;
+    }
+
+    const double distance = obj.value(QStringLiteral("distance")).toDouble(nan);
+    if (qIsFinite(distance) && distance >= 0.0) {
+        parsed.distanceMeters = distance;
+    }
+
+    const double rh = obj.value(QStringLiteral("rh")).toDouble(nan);
+    if (qIsFinite(rh) && rh >= 0.0 && rh <= 1.0) {
+        parsed.relativeHumidity = rh;
+    }
+
+    const double lensTrans = obj.value(QStringLiteral("lens-transmissivity")).toDouble(nan);
+    if (qIsFinite(lensTrans) && lensTrans > 0.0 && lensTrans <= 1.0) {
+        parsed.lensTransmissivity = lensTrans;
+    }
+
+    const double lensT = obj.value(QStringLiteral("lens-t")).toDouble(nan);
+    if (qIsFinite(lensT) && lensT > AbsoluteZeroCelsius) {
+        parsed.lensTempC = lensT;
+    }
+
+    const double offset = obj.value(QStringLiteral("offset")).toDouble(nan);
+    if (qIsFinite(offset)) {
+        parsed.offsetCelsius = offset;
+    }
+
+    *paramsOut = parsed;
+    return true;
+}
+
+RadiationModel CameraLutClient::parseRadiationModel(const QByteArray &adminInfoJsonBody)
+{
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(adminInfoJsonBody, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+        return RadiationModel::StefanBoltzmann;
+    }
+
+    const QString tag0 = doc.object().value(QStringLiteral("device-tag0")).toString();
+    if (tag0.size() > RadiationFlagTagIndex
+        && tag0.at(RadiationFlagTagIndex) == QLatin1Char('1')) {
+        return RadiationModel::SakumaHattori;
+    }
+    return RadiationModel::StefanBoltzmann;
+}
+
 QNetworkRequest CameraLutClient::makeJsonRequest(const QString &ip, const QString &path, int timeoutMs)
 {
     QUrl url;
@@ -138,7 +222,7 @@ void CameraLutClient::fetchCalibration(quint64 streamId, const QString &ip)
     const quint64 generation = m_requestGeneration;
 
     QNetworkReply *indexReply = m_network.get(
-        makeJsonRequest(ip, QStringLiteral("/sensor/lut"), IndexRequestTimeoutMs));
+        makeJsonRequest(ip, QStringLiteral("/sensor/lut"), ShortRequestTimeoutMs));
 
     connect(indexReply, &QNetworkReply::finished, this,
             [this, indexReply, streamId, generation, ip]() {
@@ -166,7 +250,7 @@ void CameraLutClient::fetchCalibration(quint64 streamId, const QString &ip)
                     makeJsonRequest(ip, tablePath, TableRequestTimeoutMs));
 
                 connect(tableReply, &QNetworkReply::finished, this,
-                        [this, tableReply, streamId, generation, lutIndex]() {
+                        [this, tableReply, streamId, generation, ip, lutIndex]() {
                             const int tableStatus =
                                 tableReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
                             const QByteArray tableBody = tableReply->readAll();
@@ -188,7 +272,62 @@ void CameraLutClient::fetchCalibration(quint64 streamId, const QString &ip)
                                 return;
                             }
 
-                            emit calibrationPointsReceived(streamId, lutIndex, points);
+                            fetchRadiometricConfig(streamId, generation, ip, lutIndex, points);
+                        });
+            });
+}
+
+void CameraLutClient::fetchRadiometricConfig(quint64 streamId,
+                                             quint64 generation,
+                                             const QString &ip,
+                                             int lutIndex,
+                                             const QVector<TemperatureCalibrationPoint> &points)
+{
+    QNetworkReply *infoReply = m_network.get(
+        makeJsonRequest(ip, QStringLiteral("/admin/info"), ShortRequestTimeoutMs));
+
+    connect(infoReply, &QNetworkReply::finished, this,
+            [this, infoReply, streamId, generation, ip, lutIndex, points]() {
+                const int infoStatus =
+                    infoReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                const QByteArray infoBody = infoReply->readAll();
+                const bool infoOk = (infoReply->error() == QNetworkReply::NoError)
+                                    && infoStatus >= 200 && infoStatus < 300;
+                infoReply->deleteLater();
+
+                if (generation != m_requestGeneration || streamId != m_activeStreamId) {
+                    return;
+                }
+
+                const RadiationModel model = infoOk ? parseRadiationModel(infoBody)
+                                                    : RadiationModel::StefanBoltzmann;
+
+                QNetworkReply *cfgReply = m_network.get(
+                    makeJsonRequest(ip, QStringLiteral("/isp/instrument/jconfig"), ShortRequestTimeoutMs));
+
+                connect(cfgReply, &QNetworkReply::finished, this,
+                        [this, cfgReply, streamId, generation, lutIndex, points, model]() {
+                            const int cfgStatus =
+                                cfgReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                            const QByteArray cfgBody = cfgReply->readAll();
+                            const bool cfgOk = (cfgReply->error() == QNetworkReply::NoError)
+                                               && cfgStatus >= 200 && cfgStatus < 300;
+                            cfgReply->deleteLater();
+
+                            if (generation != m_requestGeneration || streamId != m_activeStreamId) {
+                                return;
+                            }
+
+                            RadiometricParams params;
+                            params.model = model;
+                            if (!cfgOk || !parseInstrumentConfig(cfgBody, &params)) {
+                                params.applyCompensation = false;
+                                Log::warn(QStringLiteral("标定"),
+                                          QStringLiteral("读取全局测温补偿参数失败（HTTP %1），使用出厂黑体温度表")
+                                              .arg(cfgStatus));
+                            }
+
+                            emit calibrationDataReceived(streamId, lutIndex, points, params);
                         });
             });
 }

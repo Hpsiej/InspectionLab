@@ -11,6 +11,7 @@
 #include "ui/mainwindow.h"
 #include "ui/widgets/temperaturelegend.h"
 #include "workflows/previewcontroller.h"
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <dwmapi.h>
@@ -20,6 +21,8 @@ Application::Application(QObject *parent)
     : QObject(parent)
 {
     qRegisterMetaType<RawFrame>("RawFrame");
+    qRegisterMetaType<RadiationModel>("RadiationModel");
+    qRegisterMetaType<RadiometricParams>("RadiometricParams");
     qRegisterMetaType<TemperatureCalibrationPoint>("TemperatureCalibrationPoint");
     qRegisterMetaType<QVector<TemperatureCalibrationPoint>>("QVector<TemperatureCalibrationPoint>");
     qRegisterMetaType<TemperatureRange>("TemperatureRange");
@@ -90,10 +93,11 @@ Application::Application(QObject *parent)
                 }
             });
 
-    connect(m_lutClient, &CameraLutClient::calibrationPointsReceived,
+    connect(m_lutClient, &CameraLutClient::calibrationDataReceived,
             this, [this](quint64 streamId,
                          int lutIndex,
-                         const QVector<TemperatureCalibrationPoint> &points) {
+                         const QVector<TemperatureCalibrationPoint> &points,
+                         const RadiometricParams &params) {
                 if (!m_camera || streamId != m_camera->activeSession()) {
                     return;
                 }
@@ -102,7 +106,7 @@ Application::Application(QObject *parent)
                     return;
                 }
 
-                ConstTemperatureLutPtr lut = TemperatureConverter::buildLut(lutIndex, points);
+                ConstTemperatureLutPtr lut = TemperatureConverter::buildLut(lutIndex, points, params);
                 if (!lut) {
                     Log::warn(QStringLiteral("标定"),
                               QStringLiteral("温度标定表 #%1 有效锚点不足，暂按原始 AD 拉伸显示")
@@ -110,12 +114,31 @@ Application::Application(QObject *parent)
                     return;
                 }
 
-                Log::ok(QStringLiteral("标定"),
-                        QStringLiteral("温度标定表 #%1 已加载（%2 个标定点，范围 %3 ~ %4 °C）")
-                            .arg(lut->lutIndex())
-                            .arg(lut->pointCount())
-                            .arg(lut->tableMinCelsius(), 0, 'f', 1)
-                            .arg(lut->tableMaxCelsius(), 0, 'f', 1));
+                if (params.applyCompensation) {
+                    const QString modelName = (params.model == RadiationModel::SakumaHattori)
+                                                  ? QStringLiteral("SH")
+                                                  : QStringLiteral("SB");
+                    Log::ok(QStringLiteral("标定"),
+                            QStringLiteral("温度标定表 #%1 已加载并完成辐射修正（%2 个锚点，模型 %3，发射率 %4，环境 %5 °C，反射 %6 °C，距离 %7 m，湿度 %8%，偏移 %9 °C，范围 %10 ~ %11 °C）")
+                                .arg(lut->lutIndex())
+                                .arg(lut->pointCount())
+                                .arg(modelName)
+                                .arg(params.emissivity, 0, 'f', 2)
+                                .arg(params.ambientTempC, 0, 'f', 1)
+                                .arg(params.reflectedTempC, 0, 'f', 1)
+                                .arg(params.distanceMeters, 0, 'f', 2)
+                                .arg(params.relativeHumidity * 100.0, 0, 'f', 0)
+                                .arg(params.offsetCelsius, 0, 'f', 1)
+                                .arg(lut->tableMinCelsius(), 0, 'f', 1)
+                                .arg(lut->tableMaxCelsius(), 0, 'f', 1));
+                } else {
+                    Log::ok(QStringLiteral("标定"),
+                            QStringLiteral("温度标定表 #%1 已加载（%2 个标定点，未启用辐射补偿，黑体范围 %3 ~ %4 °C）")
+                                .arg(lut->lutIndex())
+                                .arg(lut->pointCount())
+                                .arg(lut->tableMinCelsius(), 0, 'f', 1)
+                                .arg(lut->tableMaxCelsius(), 0, 'f', 1));
+                }
                 m_preview->setTemperatureLut(std::move(lut));
             });
 

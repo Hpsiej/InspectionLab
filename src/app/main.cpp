@@ -12,3 +12,6 @@ int main(int argc, char *argv[])
 
     return QApplication::exec();
 }
+\
+
+//git add -A -- InspectionLab.pro src ui
